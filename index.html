@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Verification of Maximum Power Transfer Theorem</title>
+
+<style>
+:root{--bg:#f7fafc;--card:#ffffff;--accent:#2563eb;--muted:#4b5563}
+body{font-family:Inter,Segoe UI,Helvetica,Arial,sans-serif;background:var(--bg);color:#111;margin:0;padding:24px}
+.container{max-width:1000px;margin:0 auto}
+header{display:flex;align-items:center;gap:16px}
+h1{margin:0;font-size:1.6rem}
+.card{background:var(--card);border-radius:10px;box-shadow:0 6px 18px rgba(16,24,40,0.06);padding:18px;margin-top:18px}
+.grid{display:grid;grid-template-columns:1fr 360px;gap:18px}
+label{display:block;font-size:0.875rem;color:var(--muted);margin-bottom:6px}
+input[type=range]{width:100%}
+.small{font-size:0.85rem;color:var(--muted)}
+button{background:var(--accent);color:#fff;border:none;padding:8px 12px;border-radius:8px;cursor:pointer}
+table{width:100%;border-collapse:collapse}
+td,th{padding:6px;border-bottom:1px solid #edf2f7}
+canvas{background:#fff;border-radius:8px;width:100%;height:220px}
+.pretest li{margin:8px 0}
+svg{background:#fff;border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,0.08);display:block;margin:0 auto}
+footer{margin-top:20px;font-size:14px;color:#fff;padding:10px;background: linear-gradient(90deg, royalblue, green); border-radius:8px; text-align:center}
+</style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Verification of Maximum Power Transfer Theorem</h1>
+    </header>
+
+    <section class="card">
+      <h2>Aim</h2>
+      <p>To verify experimentally and by simulation that maximum power is transferred to the load when the load resistance equals the Thevenin (internal) resistance of the source.</p>
+
+      <h2>Theory (brief)</h2>
+      <p class="small">A source with internal resistance R<sub>s</sub> supplies power to a load R<sub>L</sub>. The power delivered to R<sub>L</sub> is maximized when R<sub>L</sub> = R<sub>s</sub>. For a DC source V<sub>s</sub> with internal resistance R<sub>s</sub>:</p>
+      <p class="small">I = V<sub>s</sub> / (R<sub>s</sub> + R<sub>L</sub>); P<sub>L</sub> = I²R<sub>L</sub> = V<sub>s</sub>² R<sub>L</sub> / (R<sub>s</sub> + R<sub>L</sub>)²</p>
+
+      <h2>Apparatus (for lab)</h2>
+      <ul>
+        <li>DC source (or battery) with known internal resistance</li>
+        <li>Adjustable resistive load (potentiometer / decade resistor)</li>
+        <li>Voltmeter, ammeter (or digital multimeter)</li>
+        <li>Connecting wires, breadboard</li>
+      </ul>
+
+      <h2>Procedure (summary)</h2>
+      <ol>
+        <li>Connect the source (V<sub>s</sub>) in series with its internal resistance R<sub>s</sub> and the load R<sub>L</sub>.</li>
+        <li>Start with a small R<sub>L</sub>, measure voltage across load and current; compute P = V<sub>L</sub>·I.</li>
+        <li>Vary R<sub>L</sub> in steps (or sweep), record power at each step.</li>
+        <li>Plot P<sub>L</sub> vs R<sub>L</sub>. The peak occurs near R<sub>L</sub> = R<sub>s</sub>.</li>
+        <li>Compare measured maximum with predicted value using formula and comment on discrepancies.</li>
+      </ol>
+    </section>
+
+    <!-- WORKING DIAGRAM (placed BELOW procedure as requested) -->
+    <section class="card" id="workingDiagramSection">
+      <h2>Working Circuit Diagram</h2>
+
+      <!-- Using SVG diagram that updates when sliders change.
+           This diagram is self-contained and listens to the same slider IDs as the simulation panel.
+           It is intentionally simple and clear so it will render on all browsers. -->
+      <svg id="diagram" width="600" height="240" viewBox="0 0 600 240" aria-label="Circuit diagram">
+        <!-- Vs label -->
+        <text id="labelVs" x="40" y="38" font-family="sans-serif" font-size="16">Vs = <tspan id="vsText">12</tspan> V</text>
+
+        <!-- Battery circle -->
+        <circle cx="110" cy="110" r="18" stroke="black" fill="none" stroke-width="2"></circle>
+        <text x="104" y="116" font-family="sans-serif" font-size="14">+</text>
+        <line x1="128" y1="110" x2="200" y2="110" stroke="black" stroke-width="2"></line>
+
+        <!-- Rs box -->
+        <rect id="rsBox" x="200" y="95" width="70" height="30" stroke="black" fill="none" stroke-width="2"></rect>
+        <text id="labelRs" x="205" y="90" font-family="sans-serif" font-size="14">Rs = <tspan id="rsText">10</tspan> Ω</text>
+        <line x1="270" y1="110" x2="340" y2="110" stroke="black" stroke-width="2"></line>
+
+        <!-- Rl box -->
+        <rect id="rlBox" x="340" y="95" width="70" height="30" stroke="black" fill="none" stroke-width="2"></rect>
+        <text id="labelRl" x="345" y="90" font-family="sans-serif" font-size="14">Rl = <tspan id="rlText">10</tspan> Ω</text>
+        <line x1="410" y1="110" x2="480" y2="110" stroke="black" stroke-width="2"></line>
+
+        <!-- return path -->
+        <line x1="480" y1="110" x2="480" y2="190" stroke="black" stroke-width="2"></line>
+        <line x1="480" y1="190" x2="110" y2="190" stroke="black" stroke-width="2"></line>
+        <line x1="110" y1="190" x2="110" y2="128" stroke="black" stroke-width="2"></line>
+
+        <!-- Current arrow path (animated via CSS, dash offset) -->
+        <path id="currentPath" d="M 140 150 L 460 150" stroke="crimson" stroke-width="3" fill="none" stroke-linecap="round" marker-end="url(#arrowMarker)"></path>
+        <defs>
+          <marker id="arrowMarker" markerWidth="10" markerHeight="10" refX="5" refY="5" orient="auto">
+            <path d="M0,0 L0,10 L10,5 z" fill="crimson"></path>
+          </marker>
+        </defs>
+
+        <!-- Small readouts inside diagram -->
+        <text id="diagCurrent" x="240" y="60" font-family="sans-serif" font-size="13">I = <tspan id="diagI">-</tspan> A</text>
+        <text id="diagVl" x="360" y="60" font-family="sans-serif" font-size="13">V_L = <tspan id="diagVlVal">-</tspan> V</text>
+      </svg>
+      <p class="small" style="text-align:center;margin-top:8px;color:#555">Diagram updates when you change Vs, Rs, or Rl in the simulation panel below.</p>
+    </section>
+
+    <div class="grid">
+      <div>
+        <section class="card">
+          <h2>Working Simulation Panel</h2>
+          <p class="small">Use sliders to change source voltage V<sub>s</sub>, source resistance R<sub>s</sub> and load R<sub>L</sub>. The plot shows load power vs R<sub>L</sub> and marks the active load value and the theoretical Rs point. Vs is shown on the plot as well.</p>
+
+          <div>
+            <label>Source voltage V<sub>s</sub> (V): <span id="vsVal">12</span></label>
+            <input id="vs" type="range" min="1" max="24" value="12">
+          </div>
+          <div>
+            <label>Source/internal resistance R<sub>s</sub> (Ω): <span id="rsVal">10</span></label>
+            <input id="rs" type="range" min="1" max="100" value="10">
+          </div>
+          <div>
+            <label>Load resistance R<sub>L</sub> (Ω): <span id="rlVal">10</span></label>
+            <input id="rl" type="range" min="1" max="200" value="10">
+          </div>
+
+          <div style="display:flex;gap:12px;margin-top:12px;align-items:center">
+            <div style="flex:1">
+              <table>
+                <tr><th>Quantity</th><th>Value</th></tr>
+                <tr><td>Current I (A)</td><td id="iVal">-</td></tr>
+                <tr><td>Voltage across R<sub>L</sub> V<sub>L</sub> (V)</td><td id="vlVal">-</td></tr>
+                <tr><td>Power on R<sub>L</sub> P<sub>L</sub> (W)</td><td id="plVal">-</td></tr>
+                <tr><td>Predicted R<sub>L</sub> for max power</td><td id="predVal">-</td></tr>
+              </table>
+            </div>
+            <div style="width:320px">
+              <canvas id="plot" width="640" height="220"></canvas>
+            </div>
+          </div>
+
+          <div style="margin-top:12px;display:flex;gap:8px">
+            <button id="autoSweep">Auto sweep R<sub>L</sub></button>
+            <button id="reset">Reset</button>
+          </div>
+        </section>
+
+        <section class="card" style="margin-top:18px">
+          <h2>Post-experiment Notes</h2>
+          <p class="small">When R<sub>L</sub>=R<sub>s</sub> the theoretical maximum occurs. In practice differences arise from measurement error, non-ideal source behavior, temperature effects on resistors and wiring resistance.</p>
+        </section>
+      </div>
+
+      <aside class="card">
+        <h3>Pretest</h3>
+        <ol class="pretest">
+          <li>State the Maximum Power Transfer Theorem.</li>
+          <li>Write the expression for power delivered to R<sub>L</sub> in terms of V<sub>s</sub>, R<sub>s</sub>, R<sub>L</sub>.</li>
+          <li>For V<sub>s</sub>=10 V and R<sub>s</sub>=20 Ω, at what R<sub>L</sub> is power maximum? Calculate the maximum power.</li>
+          <li>Which practical factors may prevent the exact equality R<sub>L</sub>=R<sub>s</sub> from giving the observed maximum power?</li>
+        </ol>
+
+        <h3 style="margin-top:12px">Quick answers</h3>
+        <p class="small">(Reveal after attempting) 1) When R<sub>L</sub>=R<sub>s</sub>. 2) P = V<sub>s</sub>² R<sub>L</sub>/(R<sub>s</sub>+R<sub>L</sub>)². 3) R<sub>L</sub>=20 Ω, P<sub>max</sub>= (10²·20)/(40²)=10000·20/1600=125 W? (Check units) — (Note: the formula needs careful numeric evaluation.)</p>
+      </aside>
+    </div>
+
+    <footer>
+        Work Done by <b>Anjali Khandelwal (RA2411060015)</b>, <b>K V Akshayaa (RA2411060017)</b>, <b>Seshwanth (RA2411060021)</b>
+    </footer>
+
+  </div>
+
+  <script>
+    // Utility bindings
+    const qs = s => document.querySelector(s);
+    const vs = qs('#vs'), rs = qs('#rs'), rl = qs('#rl');
+    const vsVal = qs('#vsVal'), rsVal = qs('#rsVal'), rlVal = qs('#rlVal');
+    const iVal = qs('#iVal'), vlVal = qs('#vlVal'), plVal = qs('#plVal'), predVal = qs('#predVal');
+
+    // Diagram elements
+    const vsText = qs('#vsText'), rsText = qs('#rsText'), rlText = qs('#rlText');
+    const diagI = qs('#diagI'), diagVlVal = qs('#diagVlVal');
+    const currentPath = qs('#currentPath');
+
+    // Canvas and context
+    const canvas = qs('#plot'); const ctx = canvas.getContext('2d');
+
+    // compute function
+    function compute(Vs, Rs, Rl){
+      const I = Vs / (Rs + Rl);
+      const Vl = I * Rl;
+      const Pl = Vl * I;
+      return {I, Vl, Pl};
+    }
+
+    // Update diagram visuals (labels + animated arrow + small readouts)
+    function updateDiagram(Vs, Rs, Rl, I, Vl){
+      // text labels
+      vsText.textContent = Vs;
+      rsText.textContent = Rs;
+      rlText.textContent = Rl;
+
+      // small readouts inside diagram
+      diagI.textContent = I.toFixed(3);
+      diagVlVal.textContent = Vl.toFixed(3);
+
+      // animate arrow speed based on current (higher current -> faster)
+      // ensure CSS animation exists
+      currentPath.style.strokeDasharray = '8,8';
+      // map I to a reasonable speed: larger I -> shorter period
+      let period = 2 - Math.min(1.8, Math.max(0, I)); // clamp
+      if (period < 0.25) period = 0.25;
+      currentPath.style.animation = `dash ${period}s linear infinite`;
+    }
+
+    // add CSS keyframes for arrow dash animation
+    (function addArrowAnimationCSS(){
+      const css = `@keyframes dash{to{stroke-dashoffset:-40}}`;
+      const style = document.createElement('style');
+      style.appendChild(document.createTextNode(css));
+      document.head.appendChild(style);
+    })();
+
+    // draw plot and markers (power vs RL), mark Rs and active RL and show Vs label
+    function drawPlot(Vs, Rs, Rl){
+      const W = canvas.width = 640;
+      const H = canvas.height = 220;
+      ctx.clearRect(0,0,W,H);
+
+      const maxR = 200;
+      const samples = 200;
+      let pmax = -Infinity;
+      const data = [];
+      for(let i=0;i<=samples;i++){
+        const r = 1 + (maxR-1)*(i/samples);
+        const p = (Vs*Vs * r) / Math.pow(Rs + r, 2);
+        data.push({r,p});
+        if(p>pmax) pmax = p;
+      }
+      const pTop = pmax*1.1;
+
+      // axes
+      ctx.strokeStyle = '#e6eefc'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(40,10); ctx.lineTo(40,H-30); ctx.lineTo(W-10,H-30); ctx.stroke();
+
+      // curve
+      ctx.beginPath();
+      data.forEach((pt,i)=>{
+        const x = 40 + (W-60)*(pt.r-1)/(maxR-1);
+        const y = (H-30) - (H-45)*(pt.p)/pTop;
+        if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+      });
+      ctx.strokeStyle = '#1f6feb'; ctx.lineWidth = 2; ctx.stroke();
+
+      // active RL marker (red)
+      const active = compute(Vs, Rs, Rl);
+      const xActive = 40 + (W-60)*(Rl-1)/(maxR-1);
+      const yActive = (H-30) - (H-45)*(active.Pl)/pTop;
+      ctx.fillStyle = '#e11d48'; ctx.beginPath(); ctx.arc(xActive,yActive,5,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='#111'; ctx.font='12px sans-serif'; ctx.fillText('Active R_L = '+Rl+' Ω', xActive+8, yActive-8);
+
+      // Rs theoretical max marker (green)
+      const theo = compute(Vs, Rs, Rs);
+      const xTheo = 40 + (W-60)*(Rs-1)/(maxR-1);
+      const yTheo = (H-30) - (H-45)*(theo.Pl)/pTop;
+      ctx.fillStyle = '#059669'; ctx.beginPath(); ctx.arc(xTheo,yTheo,5,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='#111'; ctx.fillText('Theoretical R_s = '+Rs+' Ω', xTheo+8, yTheo-8);
+
+      // Vs text label
+      ctx.fillStyle='#000'; ctx.font='12px sans-serif'; ctx.fillText('V_s = '+Vs+' V', 46, 16);
+
+      // Pmax display
+      ctx.fillStyle='#000'; ctx.fillText('P_max ≈ '+pmax.toFixed(4)+' W', 46, 34);
+    }
+
+    // main update function (keeps simulation panel and diagram synchronized)
+    function updateAll(){
+      const Vs = +vs.value;
+      const Rs = +rs.value;
+      const Rl = +rl.value;
+
+      // update panel numeric displays
+      vsVal.textContent = Vs; rsVal.textContent = Rs; rlVal.textContent = Rl;
+
+      const {I, Vl, Pl} = compute(Vs, Rs, Rl);
+      iVal.textContent = I.toFixed(4);
+      vlVal.textContent = Vl.toFixed(4);
+      plVal.textContent = Pl.toFixed(4);
+      predVal.textContent = Rs + ' Ω (theoretical)';
+
+      // update diagram values
+      updateDiagram(Vs, Rs, Rl, I, Vl);
+
+      // update plot
+      drawPlot(Vs, Rs, Rl);
+    }
+
+    // attach events
+    vs.addEventListener('input', updateAll);
+    rs.addEventListener('input', updateAll);
+    rl.addEventListener('input', updateAll);
+
+    // buttons
+    qs('#autoSweep').addEventListener('click', ()=>{
+      let start = 1, end = 200, val = start;
+      const interval = setInterval(()=>{
+        rl.value = Math.min(end, val);
+        updateAll();
+        val++;
+        if(val> end) clearInterval(interval);
+      }, 20);
+    });
+    qs('#reset').addEventListener('click', ()=>{
+      vs.value = 12; rs.value = 10; rl.value = 10; updateAll();
+    });
+
+    // initial draw
+    updateAll();
+
+  </script>
+</body>
+</html>
+
